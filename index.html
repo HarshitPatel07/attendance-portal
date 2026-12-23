@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#00562a">
 <title>Agarwal & Dhandhania Attendance Portal</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="out booting">
 <div id="boot" role="status">
@@ -16,6 +16,13 @@
   <p>Opening attendance portal...</p>
 </div>
 <div id="loader" hidden><div role="status"><span class="spin"></span><p id="loaderText"></p></div></div>
+<div id="gate" role="alertdialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateText" hidden><div>
+  <svg id="gateIcon" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M24 4a15 15 0 0 0-15 15c0 11 15 25 15 25s15-14 15-25A15 15 0 0 0 24 4z" fill="#f6a12a"/><circle cx="24" cy="19" r="5.5" fill="#fff"/><path d="M7 7l34 34" stroke="#9c2f12" stroke-width="4" stroke-linecap="round"/></svg>
+  <span id="gateSpin" class="spin" hidden></span>
+  <h2 id="gateTitle"></h2><p id="gateText"></p>
+  <button id="gateBtn">Turn on location</button>
+  <button id="gateOut" class="link">Log out</button>
+</div></div>
 <p id="toast" role="status" hidden></p>
 <aside id="side">
   <img src="logo.png" alt="Agarwal & Dhandhania, Chartered Accountants" width="280" height="86">
@@ -23,6 +30,7 @@
     <button data-go="home" data-wait="Loading home...">Home</button>
     <button data-go="mine" data-wait="Loading your attendance...">My attendance</button>
     <button data-go="requests" data-wait="Loading requests...">Requests</button>
+    <button data-go="account" data-wait="Loading your account...">My login</button>
     <div id="adminNav" hidden>
       <p>Admin</p>
       <button data-go="dash" data-wait="Loading overview...">Overview</button>
@@ -70,13 +78,13 @@
     <form id="entryForm" class="card narrow">
       <h1 id="entryTitle"></h1>
       <div id="gps" class="gps" role="status"></div>
-      <button type="button" id="gpsRetry" class="second" hidden>Try location again</button>
+      <button type="button" id="gpsRetry" class="link" hidden>Get location again</button>
       <div class="two">
         <label>Name<input id="name" maxlength="80" autocomplete="name" required></label>
         <label>Employee ID<input id="emp" maxlength="20" placeholder="AD-1234" required></label>
       </div>
       <label>Assignment<input id="assignment" maxlength="120" required></label>
-      <label>Location<textarea id="location" rows="3" maxlength="250" required></textarea></label>
+      <label>Location (from GPS)<textarea id="location" rows="3" maxlength="250" required readonly></textarea></label>
       <label>SER No<input id="ser" maxlength="40" placeholder="Leave blank if there is none"></label>
       <label class="tick"><input id="half" type="checkbox"> I am specifically taking a half day</label>
       <button id="toCamera" data-wait="Opening camera..." disabled>Open camera</button>
@@ -122,6 +130,12 @@
     </div>
   </section>
 
+  <section id="account" hidden>
+    <h1>My login</h1>
+    <div class="card"><h2 id="accEmail"></h2><p class="note" id="accRule"></p><ul id="devices" class="rows"></ul>
+      <button id="endOthers" class="second" data-wait="Logging out the other device...">Log out from all other devices</button></div>
+  </section>
+
   <section id="dash" hidden>
     <h1>Overview</h1>
     <div class="tiles" id="dashTiles"></div>
@@ -157,10 +171,11 @@
     <ul id="appList" class="rows cards"></ul>
   </section>
 </main>
-<script src="config.js?v=2"></script>
-<script src="app.js?v=2"></script>
-<script src="capture.js?v=2"></script>
-<script src="pages.js?v=2"></script>
-<script src="admin.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
+<script src="capture.js?v=3"></script>
+<script src="pages.js?v=3"></script>
+<script src="gate.js?v=3"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>

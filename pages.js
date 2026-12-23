@@ -46,3 +46,20 @@ onSubmit('reqForm', async () => {
   await PAGES.requests();
   toast('Request sent for approval.');
 });
+
+/* my login: devices where this person is logged in */
+PAGES.account = async () => {
+  const a = await api('sessions');
+  $('accEmail').textContent = a.email;
+  $('accRule').textContent = `You can stay logged in on ${a.max} devices. A new login removes the oldest one. A login ends after ${a.days} days, or after ${a.idle} days without use.`;
+  list('devices', a.list.map(s => {
+    const info = el('div', '', s.device, el('small', '', `Logged in ${s.login}, last used ${s.used}, ends ${s.ends}`));
+    if (s.current) return el('li', '', info, el('span', 'tag s-OUT', 'This device'));
+    const b = el('button', 'second', 'Log out'); b.dataset.wait = 'Logging out that device...';
+    b.onclick = () => busy(b, async () => { await api('sessionEnd', { id: s.id }); await PAGES.account(); toast('That device is logged out.'); });
+    return el('li', '', info, el('div', 'act', b));
+  }), '');
+  $('endOthers').hidden = a.list.length < 2;
+  show('account');
+};
+onClick('endOthers', async () => { await api('sessionEnd', { id: 'others' }); await PAGES.account(); toast('All other devices are logged out.'); });

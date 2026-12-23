@@ -9,44 +9,60 @@ $('start').addEventListener('click', () => {
   $('assignment').value = o ? o.assignment : '';
   $('ser').value = o ? o.ser : '';
   ['name', 'emp', 'assignment', 'ser'].forEach(i => { $(i).readOnly = !!o; });
-  $('location').value = ''; $('half').checked = false;
+  $('half').checked = false;
   say(''); show('entry'); startGps();
 });
 
 /* GPS: compulsory, taken fresh for each selfie */
-const GPS_MAX_AGE = 60000;
-function gpsBox(text, cls) { $('gps').textContent = text; $('gps').className = 'gps ' + (cls || ''); $('gpsRetry').hidden = cls !== 'bad'; if (!cls) $('gps').prepend(el('span', 'spin small')); }
-function stopGps() { if (S.watch !== null) navigator.geolocation.clearWatch(S.watch); S.watch = null; }
-function startGps() {
-  stopGps(); S.pos = null; $('toCamera').disabled = true;
-  if (!navigator.geolocation) return gpsBox('This phone or browser has no GPS. Attendance cannot be marked here.', 'bad');
-  gpsBox('Finding your location. Please wait...');
-  let asked = false;
-  S.watch = navigator.geolocation.watchPosition(async p => {
-    S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
-    if (asked) return;
-    asked = true;
-    try {
-      const a = (await api('address', S.pos)).address;
-      if (!$('location').value) $('location').value = a;
-      gpsBox(a ? 'Location found. Check the address below.' : 'GPS found. Please type the location below.', 'ok');
-      $('toCamera').disabled = false;
-    } catch (e) { asked = false; gpsBox(e.message, 'bad'); }
-  }, e => {
-    if (S.pos && e.code !== 1) return;
-    S.pos = null; $('toCamera').disabled = true;
-    gpsBox(e.code === 1
-      ? 'Location is compulsory. Turn on location on your phone and allow it for this site in the browser settings, then try again.'
-      : 'Location was not found. Turn on GPS or move to an open place, then try again.', 'bad');
-  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+const GPS_GOOD = 50, GPS_WAIT = 12000, GPS_FRESH = 30000;
+const GPS_OFF = 'Location is compulsory. Turn on Location on your phone, allow it for this site in the browser settings, then tap "Get location again".';
+let gpsStop = null;
+function stopGps() { if (gpsStop) gpsStop(); gpsStop = null; }
+
+// Takes several readings and returns the most accurate: at once when it is good, otherwise after 12 seconds.
+function locate(progress) {
+  stopGps();
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no(new Error('This phone or browser has no GPS. Attendance cannot be marked here.'));
+    let best = null, watch = null, ended = false;
+    const end = fn => { if (ended) return; ended = true; clearTimeout(soon); clearTimeout(late); navigator.geolocation.clearWatch(watch); fn(); };
+    const soon = setTimeout(() => { if (best) end(() => ok(best)); }, GPS_WAIT);
+    const late = setTimeout(() => end(() => best ? ok(best) : no(new Error('Location was not found. Turn on GPS or move to an open place, then try again.'))), 30000);
+    gpsStop = () => end(() => no(Object.assign(new Error('stopped'), { stopped: true })));
+    watch = navigator.geolocation.watchPosition(p => {
+      const r = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+      if (!best || r.acc <= best.acc) best = r;
+      if (progress) progress(best.acc);
+      if (best.acc <= GPS_GOOD) end(() => ok(best));
+    }, e => { if (e.code === 1) end(() => no(new Error(GPS_OFF))); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+    if (ended) navigator.geolocation.clearWatch(watch);
+  });
+}
+function gpsBox(text, cls) { $('gps').textContent = text; $('gps').className = 'gps ' + (cls || ''); $('gpsRetry').hidden = !cls; if (!cls) $('gps').prepend(el('span', 'spin small')); }
+
+async function startGps() {
+  S.pos = null; $('toCamera').disabled = true; $('location').value = ''; $('location').readOnly = true;
+  gpsBox('Finding your exact location. Please wait...');
+  try {
+    const pos = await locate(acc => gpsBox(`Finding your exact location. Accurate to ${Math.round(acc)} m so far...`));
+    gpsBox('Location found. Getting the address...');
+    const a = (await api('address', pos)).address;
+    if ($('entry').hidden) return;
+    S.pos = pos; $('location').value = a; $('location').readOnly = !!a;
+    gpsBox(a ? `Location found, accurate to ${Math.round(pos.acc)} m.` : 'GPS found, but this spot has no address. Please type the location below.', 'ok');
+    $('toCamera').disabled = false;
+  } catch (e) {
+    if (e.stopped) return;
+    const rough = /not accurate enough/.test(e.message) ? ' On iPhone, also turn on "Precise Location" for the browser.' : '';
+    gpsBox(e.message + rough, 'bad');
+  }
 }
 $('gpsRetry').onclick = startGps;
-// A watch may stay silent while the phone is still, so ask again if the reading is old.
+// Read the GPS again at the photo, unless the reading is only seconds old.
 async function freshGps() {
-  if (S.pos && Date.now() - S.pos.at < GPS_MAX_AGE) return;
-  await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => {
-    S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; ok();
-  }, () => no(new Error('Location was lost. Please turn on GPS and try again.')), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }));
+  if (S.pos && Date.now() - S.pos.at < GPS_FRESH) return;
+  S.pos = null;
+  S.pos = await locate();
 }
 
 /* camera */

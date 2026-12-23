@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const SECTIONS = [...document.querySelectorAll('main > section')].map(s => s.id);
-const S = { token: localStorage.getItem('att_token') || '', me: null, type: '', pos: null, watch: null, stream: null, form: null, ticket: '', image: '', rows: [], head: [] };
+const S = { token: localStorage.getItem('att_token') || '', me: null, type: '', pos: null, stream: null, form: null, ticket: '', image: '', rows: [], head: [] };
 const PAGES = {};                                   // page id -> loader, filled by pages.js and admin.js
 const ZONE = { timeZone: 'Asia/Kolkata' };
 const today = () => new Date().toLocaleDateString('en-CA', ZONE);
@@ -26,6 +26,7 @@ function show(id) {
   document.body.classList.toggle('out', id === 'login');
   document.querySelectorAll('[data-go]').forEach(b => { b.classList.toggle('on', b.dataset.go === id); b.dataset.go === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   if (id !== 'camera') stopCamera();
+  id === 'login' ? gateStop() : gateStart();
   if (id !== 'entry' && id !== 'camera') stopGps();
   scrollTo(0, 0);
 }
@@ -50,8 +51,23 @@ async function api(action, data) {
   } catch (e) { throw new Error('No connection to the server. Check your internet and try again.'); }
   finally { clearTimeout(timer); }
   if (r.ok) return r;
-  if (r.code === 'LOGIN') { setToken(''); show('login'); }
+  if (r.code === 'LOGIN') endSession();
   throw Object.assign(new Error(r.error), { code: r.code });
+}
+// Forget everything of this login. A form or selfie in progress is kept for the same person only.
+function endSession(forget) {
+  const now = SECTIONS.find(s => !$(s).hidden);
+  S.resume = !forget && S.me && ['entry', 'camera', 'preview'].includes(now) ? { page: now === 'preview' ? 'preview' : 'entry', email: S.me.email } : S.resume && !forget ? S.resume : null;
+  setToken(''); S.me = null; S.rows = []; people = [];
+  if (forget) { localStorage.removeItem('att_who'); S.form = null; S.image = ''; S.ticket = ''; }
+  $('adminNav').hidden = true; resetLogin(); show('login');
+}
+// Log in or out in one tab: the other open tabs follow.
+addEventListener('storage', e => { if (e.key === 'att_token' && e.newValue !== S.token) location.reload(); });
+function deviceName() {
+  const u = navigator.userAgent, os = /iPhone|iPad/.exec(u) || /Android/.exec(u) || /Windows/.exec(u) || /Mac/.exec(u) || /Linux/.exec(u);
+  const b = /Edg/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Browser';
+  return b + ' on ' + (os ? os[0] : 'unknown device');
 }
 function setToken(t) { S.token = t; t ? localStorage.setItem('att_token', t) : localStorage.removeItem('att_token'); }
 
@@ -71,12 +87,16 @@ onSubmit('mailForm', async () => {
   $('sentTo').textContent = $('email').value; $('mailForm').hidden = true; $('codeForm').hidden = false; $('code').value = ''; $('code').focus();
 });
 onSubmit('codeForm', async () => {
-  setToken((await api('verifyCode', { email: $('email').value, code: $('code').value })).token);
+  setToken((await api('verifyCode', { email: $('email').value, code: $('code').value, device: deviceName() })).token);
   resetLogin(); await home();
+  const back = S.resume; S.resume = null;
+  if (back && back.email === S.me.email) { show(back.page); if (back.page === 'entry') startGps(); else toast('Welcome back. Your selfie is still here.'); }
+  else { S.image = ''; S.ticket = ''; localStorage.removeItem('att_who'); }
+  if (S.me.admin) loadDash().catch(() => {});
 });
 function resetLogin() { $('mailForm').hidden = false; $('codeForm').hidden = true; }
 $('otherMail').onclick = () => { say(''); resetLogin(); };
-onClick('logout', async () => { try { await api('logout'); } finally { setToken(''); localStorage.removeItem('att_who'); resetLogin(); show('login'); } });
+onClick('logout', async () => { try { await api('logout'); } catch (e) { /* log out here even without internet */ } endSession(true); });
 
 /* navigation */
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => busy(b, () => PAGES[b.dataset.go]())));
