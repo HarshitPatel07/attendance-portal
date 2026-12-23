@@ -7,24 +7,31 @@
 <meta name="theme-color" content="#00562a">
 <title>Agarwal & Dhandhania Attendance Portal</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
-<body class="out">
+<body class="out booting">
+<div id="boot" role="status">
+  <img src="logo.png" alt="Agarwal & Dhandhania, Chartered Accountants" width="280" height="86">
+  <span class="spin"></span>
+  <p>Opening attendance portal...</p>
+</div>
+<div id="loader" hidden><div role="status"><span class="spin"></span><p id="loaderText"></p></div></div>
+<p id="toast" role="status" hidden></p>
 <aside id="side">
   <img src="logo.png" alt="Agarwal & Dhandhania, Chartered Accountants" width="280" height="86">
   <nav aria-label="Main">
-    <button data-go="home">Home</button>
-    <button data-go="mine">My attendance</button>
-    <button data-go="requests">Requests</button>
+    <button data-go="home" data-wait="Loading home...">Home</button>
+    <button data-go="mine" data-wait="Loading your attendance...">My attendance</button>
+    <button data-go="requests" data-wait="Loading requests...">Requests</button>
     <div id="adminNav" hidden>
       <p>Admin</p>
-      <button data-go="dash">Overview</button>
-      <button data-go="admin">Register</button>
-      <button data-go="people">Employees</button>
-      <button data-go="approvals">Approvals <span id="badge" hidden></span></button>
+      <button data-go="dash" data-wait="Loading overview...">Overview</button>
+      <button data-go="admin" data-wait="Loading register...">Register</button>
+      <button data-go="people" data-wait="Loading employees...">Employees</button>
+      <button data-go="approvals" data-wait="Loading approvals...">Approvals <span id="badge" hidden></span></button>
     </div>
   </nav>
-  <div class="who"><span id="whoName"></span><button id="logout" class="link">Log out</button></div>
+  <div class="who"><span id="whoName"></span><button id="logout" class="link" data-wait="Logging out...">Log out</button></div>
 </aside>
 <main>
   <p id="msg" role="alert" hidden></p>
@@ -35,17 +42,19 @@
       <h1>Attendance Portal</h1>
       <form id="mailForm">
         <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
-        <button>Send login code</button>
+        <button data-wait="Sending login code...">Send login code</button>
       </form>
       <form id="codeForm" hidden>
         <p>We sent a 6-digit code to <b id="sentTo"></b>. Check Spam if you do not see it.</p>
         <label>Login code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required></label>
-        <button>Log in</button>
+        <button data-wait="Logging in...">Log in</button>
         <button type="button" class="link" id="otherMail">Use another email</button>
       </form>
       <p class="note">Your selfie, location and details are saved for attendance.</p>
     </div>
   </section>
+
+  <section id="offline" hidden><div class="card narrow"><h1>Could not open the portal</h1><p>You are still logged in. Check your internet, then try again.</p><button id="again" data-wait="Opening...">Try again</button></div></section>
 
   <section id="home" hidden>
     <h1 id="hello"></h1>
@@ -70,19 +79,19 @@
       <label>Location<textarea id="location" rows="3" maxlength="250" required></textarea></label>
       <label>SER No<input id="ser" maxlength="40" placeholder="Leave blank if there is none"></label>
       <label class="tick"><input id="half" type="checkbox"> I am specifically taking a half day</label>
-      <button id="toCamera" disabled>Open camera</button>
-      <button type="button" class="link back">Cancel</button>
+      <button id="toCamera" data-wait="Opening camera..." disabled>Open camera</button>
+      <button type="button" class="link back" data-wait="Going back...">Cancel</button>
     </form>
   </section>
   <section id="camera" hidden><div class="card narrow">
     <video id="video" playsinline muted></video>
-    <button id="shoot" class="big">Take selfie</button>
-    <button type="button" class="link back">Cancel</button>
+    <button id="shoot" class="big" data-wait="Adding your details to the selfie...">Take selfie</button>
+    <button type="button" class="link back" data-wait="Going back...">Cancel</button>
   </div></section>
   <section id="preview" hidden><div class="card narrow">
     <img id="photo" alt="Your selfie with attendance details">
-    <button id="send" class="big">Submit</button>
-    <button id="retake" class="second">Retake</button>
+    <button id="send" class="big" data-wait="Saving your selfie. Please keep this page open...">Submit</button>
+    <button id="retake" class="second" data-wait="Opening camera...">Retake</button>
   </div></section>
   <section id="done" hidden><div class="card narrow">
     <h1 id="doneText"></h1>
@@ -107,7 +116,7 @@
         <div id="missBox" hidden><label>Entry<select id="reqEntry"></select></label><label>Actual Time Out<input id="reqOut" type="time"></label></div>
         <div class="two" id="reqWho" hidden><label>Name<input id="reqName" maxlength="80"></label><label>Employee ID<input id="reqCode" maxlength="20" placeholder="AD-1234"></label></div>
         <label>Reason<textarea id="reason" rows="3" maxlength="300" required></textarea></label>
-        <button>Send request</button>
+        <button data-wait="Sending request...">Send request</button>
       </form>
       <div class="card"><h2>My requests</h2><ul id="myReq" class="rows"></ul></div>
     </div>
@@ -129,7 +138,7 @@
       <label>From<input id="from" type="date" required></label>
       <label>To<input id="to" type="date" required></label>
       <label>Name or ID<input id="search" type="search"></label>
-      <button>Show</button>
+      <button data-wait="Loading register...">Show</button>
       <button type="button" id="csv" class="second">Download for Excel</button>
     </form>
     <p id="count" role="status"></p>
@@ -148,10 +157,10 @@
     <ul id="appList" class="rows cards"></ul>
   </section>
 </main>
-<script src="config.js"></script>
-<script src="app.js"></script>
-<script src="capture.js"></script>
-<script src="pages.js"></script>
-<script src="admin.js"></script>
+<script src="config.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="capture.js?v=2"></script>
+<script src="pages.js?v=2"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

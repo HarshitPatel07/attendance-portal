@@ -29,14 +29,26 @@ function show(id) {
   if (id !== 'entry' && id !== 'camera') stopGps();
   scrollTo(0, 0);
 }
+// Loader: shown over the page while waiting, with a line saying what is happening.
+let waits = 0, loaderTimer;
+async function loading(text, fn) {
+  waits++; $('loaderText').textContent = text;
+  if (waits === 1) loaderTimer = setTimeout(() => { $('loader').hidden = false; }, 120);
+  try { return await fn(); }
+  finally { if (--waits === 0) { clearTimeout(loaderTimer); $('loader').hidden = true; } }
+}
+let toastTimer;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000); }
 function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; if (t) $('msg').scrollIntoView({ block: 'nearest' }); }
 
 async function api(action, data) {
   let r;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000);
   try {
-    const res = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ action, token: S.token, ...data }) });
+    const res = await fetch(window.API_URL, { method: 'POST', signal: stop.signal, body: JSON.stringify({ action, token: S.token, ...data }) });
     r = await res.json();
   } catch (e) { throw new Error('No connection to the server. Check your internet and try again.'); }
+  finally { clearTimeout(timer); }
   if (r.ok) return r;
   if (r.code === 'LOGIN') { setToken(''); show('login'); }
   throw Object.assign(new Error(r.error), { code: r.code });
@@ -46,11 +58,9 @@ function setToken(t) { S.token = t; t ? localStorage.setItem('att_token', t) : l
 // Runs one action per button: disables it while working and shows any error.
 async function busy(btn, fn) {
   if (btn.disabled) return;
-  const old = [...btn.childNodes]; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-  if (!btn.dataset.go) btn.textContent = 'Please wait...';
-  say('');
-  try { await fn(); } catch (e) { say(e.message); }
-  finally { btn.disabled = false; btn.removeAttribute('aria-busy'); if (btn.textContent === 'Please wait...') btn.replaceChildren(...old); }
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true'); say('');
+  try { await loading(btn.dataset.wait || 'Please wait...', fn); } catch (e) { say(e.message); }
+  finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 }
 const onSubmit = (id, fn) => $(id).addEventListener('submit', e => { e.preventDefault(); busy(e.target.querySelector('button:not([type=button])'), fn); });
 const onClick = (id, fn) => $(id).addEventListener('click', () => busy($(id), fn));
@@ -88,4 +98,5 @@ async function home() {
 }
 PAGES.home = home;
 onClick('toHome', home);
+onClick('again', home);
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => busy(b, home)));

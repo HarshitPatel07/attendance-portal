@@ -1,7 +1,7 @@
 'use strict';
 /* my attendance: month calendar and table */
 PAGES.mine = async () => { if (!$('month').value) $('month').value = today().slice(0, 7); $('month').max = today().slice(0, 7); await loadMonth(); show('mine'); };
-$('month').addEventListener('change', async () => { say(''); try { if ($('month').value) await loadMonth(); } catch (e) { say(e.message); } });
+$('month').addEventListener('change', async () => { say(''); try { if ($('month').value) await loading('Loading your attendance...', loadMonth); } catch (e) { say(e.message); } });
 
 async function loadMonth() {
   const m = $('month').value, { rows, requests } = await api('month', { month: m });
@@ -44,4 +44,5 @@ onSubmit('reqForm', async () => {
     ...(m ? { entry: $('reqEntry').value, outTime: $('reqOut').value } : { from: $('reqFrom').value, to: $('reqTo').value }) });
   $('reason').value = '';
   await PAGES.requests();
+  toast('Request sent for approval.');
 });

@@ -15,7 +15,7 @@ $('start').addEventListener('click', () => {
 
 /* GPS: compulsory, taken fresh for each selfie */
 const GPS_MAX_AGE = 60000;
-function gpsBox(text, cls) { $('gps').textContent = text; $('gps').className = 'gps ' + (cls || ''); $('gpsRetry').hidden = cls !== 'bad'; }
+function gpsBox(text, cls) { $('gps').textContent = text; $('gps').className = 'gps ' + (cls || ''); $('gpsRetry').hidden = cls !== 'bad'; if (!cls) $('gps').prepend(el('span', 'spin small')); }
 function stopGps() { if (S.watch !== null) navigator.geolocation.clearWatch(S.watch); S.watch = null; }
 function startGps() {
   stopGps(); S.pos = null; $('toCamera').disabled = true;
@@ -69,8 +69,10 @@ onClick('shoot', async () => {
   const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
   c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  await freshGps();
-  const r = await api('stamp', { ...S.form, ...S.pos, type: S.type });
+  v.pause();                                        // keep the captured picture on screen while waiting
+  let r;
+  try { await freshGps(); r = await api('stamp', { ...S.form, ...S.pos, type: S.type }); }
+  catch (e) { v.play(); throw e; }
   S.ticket = r.ticket; S.image = drawStamp(c, r.stamp);
   $('photo').src = S.image; show('preview');
 });

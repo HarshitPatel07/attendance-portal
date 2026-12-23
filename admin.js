@@ -67,7 +67,7 @@ PAGES.approvals = async () => {
   list('appList', [...wait, ...requests.filter(r => r.status !== 'Pending')].map(r => {
     const info = el('div', '', el('b', '', `${r.name} (${r.code})`), el('small', '', `${r.type}: ${span(r)}`), el('small', '', 'Reason: ' + r.reason));
     if (r.status !== 'Pending') return el('li', '', info, tag(r.status));
-    const btn = (text, approve, cls) => { const b = el('button', cls, text); b.onclick = () => busy(b, async () => { await api('decide', { id: r.id, approve }); await PAGES.approvals(); }); return b; };
+    const btn = (text, approve, cls) => { const b = el('button', cls, text); b.onclick = () => busy(b, async () => { await api('decide', { id: r.id, approve }); await PAGES.approvals(); toast(approve ? 'Request approved.' : 'Request rejected.'); }); b.dataset.wait = approve ? 'Approving...' : 'Rejecting...'; return b; };
     return el('li', '', info, el('div', 'act', btn('Approve', true), btn('Reject', false, 'second')));
   }), 'No requests yet.');
   show('approvals');
@@ -75,7 +75,11 @@ PAGES.approvals = async () => {
 
 /* start */
 (async () => {
+  const ready = () => { document.body.classList.remove('booting'); $('boot').hidden = true; };
+  if (!window.API_URL) ready();
   if (!window.API_URL) { show('login'); $('mailForm').hidden = true; say('The portal is not connected yet. Please contact the admin.'); return; }
-  if (!S.token) return show('login');
-  try { await home(); if (S.me.admin) await loadDash(); } catch (e) { show('login'); say(e.message); }
+  if (!S.token) { show('login'); return ready(); }
+  try { await home(); } catch (e) { show(S.token ? 'offline' : 'login'); say(e.message); }
+  ready();
+  if (S.me && S.me.admin) loadDash().catch(() => {});   // approvals count, in the background
 })();
