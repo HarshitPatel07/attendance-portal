@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00562a">
+<title>Agarwal & Dhandhania Attendance Portal</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="out">
+<aside id="side">
+  <img src="logo.png" alt="Agarwal & Dhandhania, Chartered Accountants" width="280" height="86">
+  <nav aria-label="Main">
+    <button data-go="home">Home</button>
+    <button data-go="mine">My attendance</button>
+    <button data-go="requests">Requests</button>
+    <div id="adminNav" hidden>
+      <p>Admin</p>
+      <button data-go="dash">Overview</button>
+      <button data-go="admin">Register</button>
+      <button data-go="people">Employees</button>
+      <button data-go="approvals">Approvals <span id="badge" hidden></span></button>
+    </div>
+  </nav>
+  <div class="who"><span id="whoName"></span><button id="logout" class="link">Log out</button></div>
+</aside>
+<main>
+  <p id="msg" role="alert" hidden></p>
+
+  <section id="login" hidden>
+    <div class="card">
+      <img src="logo.png" alt="Agarwal & Dhandhania, Chartered Accountants" width="280" height="86">
+      <h1>Attendance Portal</h1>
+      <form id="mailForm">
+        <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <button>Send login code</button>
+      </form>
+      <form id="codeForm" hidden>
+        <p>We sent a 6-digit code to <b id="sentTo"></b>. Check Spam if you do not see it.</p>
+        <label>Login code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required></label>
+        <button>Log in</button>
+        <button type="button" class="link" id="otherMail">Use another email</button>
+      </form>
+      <p class="note">Your selfie, location and details are saved for attendance.</p>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <h1 id="hello"></h1>
+    <div class="card mark" id="markCard">
+      <div><p class="note" id="todayText"></p><p id="state"></p></div>
+      <button id="start" class="big"></button>
+    </div>
+    <div class="tiles" id="myTiles"></div>
+    <div class="card"><h2>Recent entries</h2><ul id="recent" class="rows"></ul></div>
+  </section>
+
+  <section id="entry" hidden>
+    <form id="entryForm" class="card narrow">
+      <h1 id="entryTitle"></h1>
+      <div id="gps" class="gps" role="status"></div>
+      <button type="button" id="gpsRetry" class="second" hidden>Try location again</button>
+      <div class="two">
+        <label>Name<input id="name" maxlength="80" autocomplete="name" required></label>
+        <label>Employee ID<input id="emp" maxlength="20" placeholder="AD-1234" required></label>
+      </div>
+      <label>Assignment<input id="assignment" maxlength="120" required></label>
+      <label>Location<textarea id="location" rows="3" maxlength="250" required></textarea></label>
+      <label>SER No<input id="ser" maxlength="40" placeholder="Leave blank if there is none"></label>
+      <label class="tick"><input id="half" type="checkbox"> I am specifically taking a half day</label>
+      <button id="toCamera" disabled>Open camera</button>
+      <button type="button" class="link back">Cancel</button>
+    </form>
+  </section>
+  <section id="camera" hidden><div class="card narrow">
+    <video id="video" playsinline muted></video>
+    <button id="shoot" class="big">Take selfie</button>
+    <button type="button" class="link back">Cancel</button>
+  </div></section>
+  <section id="preview" hidden><div class="card narrow">
+    <img id="photo" alt="Your selfie with attendance details">
+    <button id="send" class="big">Submit</button>
+    <button id="retake" class="second">Retake</button>
+  </div></section>
+  <section id="done" hidden><div class="card narrow">
+    <h1 id="doneText"></h1>
+    <button id="toHome">Back to home</button>
+    <button id="saveCopy" class="second">Save a copy of the selfie</button>
+  </div></section>
+
+  <section id="mine" hidden>
+    <div class="head"><h1>My attendance</h1><label>Month<input id="month" type="month" required></label></div>
+    <div class="card"><div id="cal" class="cal"></div>
+      <p class="keys"><i class="s-OUT"></i>Present <i class="s-IN"></i>Timed in <i class="s-Missed"></i>Missed Time Out <i class="s-Leave"></i>Leave</p></div>
+    <div class="card scroll"><table id="mineTable"></table></div>
+  </section>
+
+  <section id="requests" hidden>
+    <h1>Requests</h1>
+    <div class="split">
+      <form id="reqForm" class="card">
+        <h2>New request</h2>
+        <label>Type<select id="reqType"><option>Casual leave</option><option>Sick leave</option><option>Other leave</option><option>Missed Time Out</option></select></label>
+        <div class="two" id="leaveBox"><label>From<input id="reqFrom" type="date"></label><label>To<input id="reqTo" type="date"></label></div>
+        <div id="missBox" hidden><label>Entry<select id="reqEntry"></select></label><label>Actual Time Out<input id="reqOut" type="time"></label></div>
+        <div class="two" id="reqWho" hidden><label>Name<input id="reqName" maxlength="80"></label><label>Employee ID<input id="reqCode" maxlength="20" placeholder="AD-1234"></label></div>
+        <label>Reason<textarea id="reason" rows="3" maxlength="300" required></textarea></label>
+        <button>Send request</button>
+      </form>
+      <div class="card"><h2>My requests</h2><ul id="myReq" class="rows"></ul></div>
+    </div>
+  </section>
+
+  <section id="dash" hidden>
+    <h1>Overview</h1>
+    <div class="tiles" id="dashTiles"></div>
+    <div class="split">
+      <div class="card"><h2>People present, last 7 days</h2><div id="week" class="week"></div></div>
+      <div class="card"><h2>Not marked today</h2><ul id="absent" class="rows"></ul></div>
+    </div>
+    <div class="card scroll"><h2>Today's entries</h2><table id="todayTable"></table></div>
+  </section>
+
+  <section id="admin" hidden>
+    <h1>Attendance register</h1>
+    <form id="adminForm" class="card filters">
+      <label>From<input id="from" type="date" required></label>
+      <label>To<input id="to" type="date" required></label>
+      <label>Name or ID<input id="search" type="search"></label>
+      <button>Show</button>
+      <button type="button" id="csv" class="second">Download for Excel</button>
+    </form>
+    <p id="count" role="status"></p>
+    <div class="card scroll"><table id="regTable"></table></div>
+    <p><a id="sheetLink" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+  </section>
+
+  <section id="people" hidden>
+    <div class="head"><h1>Employees</h1><label>Name or ID<input id="findPeople" type="search"></label></div>
+    <p class="note">Everyone who has marked attendance appears here automatically. Days and hours are for this month.</p>
+    <div class="card scroll"><table id="peopleTable"></table></div>
+  </section>
+
+  <section id="approvals" hidden>
+    <h1>Approvals</h1>
+    <ul id="appList" class="rows cards"></ul>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="capture.js"></script>
+<script src="pages.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
