@@ -126,3 +126,5 @@ body.out #loader{background:rgba(3,69,32,.7)}
 #gate{position:fixed;inset:0;z-index:15;background:rgba(3,69,32,.86);display:flex;align-items:center;justify-content:center;padding:20px}
 #gate>div{background:#fff;border-top:6px solid var(--orange);border-radius:12px;padding:28px 26px 16px;text-align:center;max-width:390px;width:100%}
 #gate h2{font-size:1.35rem;margin:14px 0 8px}#gate p{margin:0 0 18px}
+input[type=date],input[type=month],input[type=time]{cursor:pointer}
+input,select{height:48px}.tick input{height:21px}

@@ -98,6 +98,11 @@ function resetLogin() { $('mailForm').hidden = false; $('codeForm').hidden = tru
 $('otherMail').onclick = () => { say(''); resetLogin(); };
 onClick('logout', async () => { try { await api('logout'); } catch (e) { /* log out here even without internet */ } endSession(true); });
 
+/* date, month and time boxes: a tap anywhere opens the picker, not only on the small icon */
+document.querySelectorAll('input[type=date], input[type=month], input[type=time]').forEach(i => i.addEventListener('click', () => {
+  try { i.showPicker(); } catch (e) { /* older browser: its own icon still works */ }
+}));
+
 /* navigation */
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => busy(b, () => PAGES[b.dataset.go]())));
 
